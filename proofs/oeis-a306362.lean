@@ -1,36 +1,20 @@
 import OMAStatements.S_oeis_a306362
 
--- Credit: @VirtualMe64
--- Bruno Berselli gave the factorization argument in OEIS A306362 in 2019.
-
-open OMA.S_oeis_a306362
-
+open OMA.S_oeis_a306362 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a306362.main := by
-  intro n hprime hne hlast
-  rcases Nat.even_or_odd n with heven | hodd
-  · have hform : b n = 1 + (n : ℤ) + 2 * (n : ℤ) ^ 2 := by
-      rw [b, heven.neg_one_pow]
+  intro n hp h3 h
+  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
+  · rw [b, show (-1 : ℤ) ^ (2 * k) = 1 by simp [pow_mul]] at h
+    obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 5 ∧ k = 5 * q + r :=
+      ⟨k / 5, k % 5, Nat.mod_lt _ (by omega), (Nat.div_add_mod k 5).symm⟩
+    push_cast at h
+    interval_cases r <;> ring_nf at h <;> omega
+  · have e : b (2 * k + 1) = (2 * k + 1) * (4 * k + 3) := by
+      rw [b, show (-1 : ℤ) ^ (2 * k + 1) = -1 by simp [pow_succ, pow_mul]]
+      push_cast
+      ring_nf
       omega
-    rw [hform] at hlast
-    have hfive : 1 + (n : ℤ) + 2 * (n : ℤ) ^ 2 ≡ 3 [ZMOD 5] :=
-      Int.ModEq.of_dvd (by decide : (5 : ℤ) ∣ 10)
-        (show 1 + (n : ℤ) + 2 * (n : ℤ) ^ 2 ≡ 3 [ZMOD 10] from hlast)
-    have hr := Int.mod_modEq (n : ℤ) 5
-    have exclude (r : ℤ) (hr0 : 0 ≤ r) (hr5 : r < 5) :
-        ¬ (1 + r + 2 * r ^ 2 ≡ 3 [ZMOD 5]) := by
-      interval_cases r <;> decide
-    exact exclude _ (by omega) (by omega)
-      (((hr.add_left 1).add ((hr.pow 2).mul_left 2)).trans hfive)
-  · have hform : b n = (n : ℤ) * (2 * n + 1) := by
-      rw [b, hodd.neg_one_pow]
-      have hnum : 1 + (-1 : ℤ) + 2 * n + 4 * (n : ℤ) ^ 2 =
-          (n * (2 * n + 1) : ℤ) * 2 := by ring
-      rw [hnum]
-      simp
-    have hn1 : n ≠ 1 := by
-      rintro rfl
-      exact hne (by decide)
-    have hn0 := hodd.pos
-    rw [hform, prime_mul_iff] at hprime
-    rcases hprime with ⟨_, hunit⟩ | ⟨hunit, _⟩ <;>
-      rw [Int.isUnit_iff] at hunit <;> omega
+    rw [e, prime_mul_iff, Int.isUnit_iff, Int.isUnit_iff] at hp
+    rcases hp with ⟨-, h1 | h1⟩ | ⟨h1 | h1, -⟩ <;> try omega
+    obtain rfl : k = 0 := by omega
+    exact h3 (by decide)
